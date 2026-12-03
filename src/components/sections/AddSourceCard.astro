@@ -25,11 +25,12 @@ const steps = [
     Provider source
   </p>
   <h1
+    id="source-heading"
     class="mt-3 font-headline text-[clamp(2rem,5vw,2.75rem)] leading-[1.05] font-black tracking-tight text-white"
   >
     Add {sourceName} to Vega
   </h1>
-  <p class="mt-3 leading-relaxed text-vega-muted">
+  <p id="source-description" class="mt-3 leading-relaxed text-vega-muted">
     This adds the {sourceName} provider source to Vega. Vega should open on its own.
     If it doesn't, use one of the buttons below.
   </p>
@@ -71,10 +72,10 @@ const steps = [
       loading="lazy"
     />
     <div class="min-w-0 flex-1">
-      <div class="truncate font-headline text-sm font-bold text-white">
+      <div id="source-label" class="truncate font-headline text-sm font-bold text-white">
         {sourceUrl.replace(/^https?:\/\/github\.com\//i, "")}
       </div>
-      <div class="truncate text-xs text-vega-muted">{sourceUrl}</div>
+      <div id="source-url-text" class="truncate text-xs text-vega-muted">{sourceUrl}</div>
     </div>
     <button
       type="button"
@@ -121,10 +122,55 @@ const steps = [
 
 <script is:inline>
   (() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramUrl = params.get("url");
+    const paramName = params.get("name");
+    const androidBtn = document.getElementById("android-trigger-btn");
+    const desktopBtn = document.getElementById("desktop-trigger-btn");
+    const copyBtn = document.getElementById("copy-source-btn");
+
+    if (paramUrl) {
+      try {
+        const parsed = new URL(paramUrl);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          const encoded = encodeURIComponent(parsed.href);
+          if (androidBtn) {
+            androidBtn.setAttribute(
+              "href",
+              `intent:#Intent;action=vega.intent.action.ADD_SOURCE;S.url=${encoded};end`,
+            );
+          }
+          if (desktopBtn) {
+            desktopBtn.setAttribute("href", `vega://add-source?url=${encoded}`);
+          }
+          if (copyBtn) {
+            copyBtn.dataset.copyUrl = parsed.href;
+          }
+          const sourceLabel = document.getElementById("source-label");
+          const sourceUrlText = document.getElementById("source-url-text");
+          if (sourceLabel) {
+            sourceLabel.textContent =
+              paramName || parsed.href.replace(/^https?:\/\/github\.com\//i, "");
+          }
+          if (sourceUrlText) {
+            sourceUrlText.textContent = parsed.href;
+          }
+          if (paramName) {
+            const heading = document.getElementById("source-heading");
+            const desc = document.getElementById("source-description");
+            if (heading) heading.textContent = `Add ${paramName} to Vega`;
+            if (desc) {
+              desc.textContent = `This adds the ${paramName} provider source to Vega. Vega should open on its own. If it doesn't, use one of the buttons below.`;
+            }
+          }
+        }
+      } catch {
+        // Ignore invalid url parameter and keep the default source.
+      }
+    }
+
     const isAndroid = /Android/i.test(navigator.userAgent);
-    const primary = document.getElementById(
-      isAndroid ? "android-trigger-btn" : "desktop-trigger-btn",
-    );
+    const primary = isAndroid ? androidBtn : desktopBtn;
     const status = document.getElementById("launch-status");
 
     if (primary) {
@@ -144,7 +190,6 @@ const steps = [
       }
     }, 1500);
 
-    const copyBtn = document.getElementById("copy-source-btn");
     const copyIcon = document.getElementById("copy-icon");
     const copiedIcon = document.getElementById("copied-icon");
     const copyText = document.getElementById("copy-text");
