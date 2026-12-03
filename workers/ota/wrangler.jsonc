@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "vega-ota",
+  "main": "./src/index.js",
+  "compatibility_date": "2026-04-03",
+  "routes": [
+    {
+      "pattern": "ota.vega-app.in",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
