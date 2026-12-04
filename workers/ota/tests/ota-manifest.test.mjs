@@ -10,7 +10,7 @@ const validManifest = {
   launchAsset: {
     key: 'bundle-key',
     contentType: 'application/javascript',
-    url: 'https://github.com/vega-org/vega-app/releases/download/ota-stable-5.5.2-native.1-abc1234-1/bundle-android.hbc',
+    url: 'https://github.com/vega-org/vega-ota/releases/download/ota-stable-5.5.2-native.1-abc1234-1/bundle-android.hbc',
     hash: 'abc123',
   },
   assets: [
@@ -18,7 +18,7 @@ const validManifest = {
       key: 'asset-key',
       contentType: 'image/png',
       fileExtension: '.png',
-      url: 'https://github.com/vega-org/vega-app/releases/download/ota-stable-5.5.2-native.1-abc1234-1/asset-1.png',
+      url: 'https://github.com/vega-org/vega-ota/releases/download/ota-stable-5.5.2-native.1-abc1234-1/asset-1.png',
       hash: 'def456',
     },
   ],
@@ -61,7 +61,7 @@ test('returns 200 with exact signed manifest bytes and expo headers', async () =
   assert.equal(res.headers.get('expo-sfv-version'), '0');
   assert.equal(res.headers.get('expo-signature'), sigHeader);
   assert.deepEqual(requestedUrls, [
-    'https://github.com/vega-org/vega-app/releases/download/ota-latest-stable-5.5.2-native.1/pointer-android.json',
+    'https://github.com/vega-org/vega-ota/releases/download/ota-latest-stable-5.5.2-native.1/pointer-android.json',
   ]);
 });
 
@@ -87,7 +87,7 @@ test('Expo-Extra-Params overrides embedded expo-channel-name for beta channel', 
   assert.equal(res.status, 200);
   assert.equal(
     requestedUrls[0],
-    'https://github.com/vega-org/vega-app/releases/download/ota-latest-beta-5.5.2-native.1/pointer-android.json',
+    'https://github.com/vega-org/vega-ota/releases/download/ota-latest-beta-5.5.2-native.1/pointer-android.json',
   );
 });
 
@@ -112,7 +112,7 @@ test('parses multi-key Expo-Extra-Params and ignores other_channel', async () =>
   assert.equal(res1.status, 200);
   assert.equal(
     requestedUrls[0],
-    'https://github.com/vega-org/vega-app/releases/download/ota-latest-beta-5.5.2-native.1/pointer-ios.json',
+    'https://github.com/vega-org/vega-ota/releases/download/ota-latest-beta-5.5.2-native.1/pointer-ios.json',
   );
 
   const unrelatedKeyReq = new Request('https://ota.vega-app.in/api/ota/manifest', {
@@ -127,7 +127,7 @@ test('parses multi-key Expo-Extra-Params and ignores other_channel', async () =>
   assert.equal(res2.status, 200);
   assert.equal(
     requestedUrls[1],
-    'https://github.com/vega-org/vega-app/releases/download/ota-latest-stable-5.5.2-native.1/pointer-ios.json',
+    'https://github.com/vega-org/vega-ota/releases/download/ota-latest-stable-5.5.2-native.1/pointer-ios.json',
   );
 });
 
@@ -218,6 +218,19 @@ test('rejects invalid pointer schema, signature injection, mismatched runtime, a
     async () => new Response(makePointer(JSON.stringify(tamperedManifest)), {status: 200}),
   );
   assert.equal(badUrlRes.status, 502);
+
+  const legacyRepoManifest = {
+    ...validManifest,
+    launchAsset: {
+      ...validManifest.launchAsset,
+      url: 'https://github.com/vega-org/vega-app/releases/download/ota-stable-5.5.2-native.1-abc1234-1/bundle-android.hbc',
+    },
+  };
+  const legacyRepoRes = await handleOtaManifestRequest(
+    makeReq(),
+    async () => new Response(makePointer(JSON.stringify(legacyRepoManifest)), {status: 200}),
+  );
+  assert.equal(legacyRepoRes.status, 502);
 });
 
 test('worker entrypoint handles /health and 404s unknown routes', async () => {
