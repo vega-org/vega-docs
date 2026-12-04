@@ -1,7 +1,7 @@
 const GITHUB_RELEASES_DOWNLOAD_PREFIX = 'https://github.com/vega-org/vega-ota/releases/download/';
 const RUNTIME_VERSION_PATTERN = /^[0-9A-Za-z._-]{1,64}$/;
 const ALLOWED_PLATFORMS = new Set(['android', 'ios']);
-const ALLOWED_CHANNELS = new Set(['stable', 'beta']);
+const ALLOWED_CHANNELS = new Set(['stable', 'beta', 'internal']);
 
 function textResponse(body, status, extraHeaders = {}) {
   return new Response(body, {
