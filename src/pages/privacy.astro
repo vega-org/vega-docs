@@ -32,7 +32,7 @@ import SiteFooter from "../components/sections/SiteFooter.astro";
       >
         Privacy Policy
       </h1>
-      <p class="mt-2 text-sm text-vega-muted">Last updated: July 10, 2026</p>
+      <p class="mt-2 text-sm text-vega-muted">Last updated: December 17, 2026</p>
 
       <div class="mt-10 space-y-10 text-vega-muted leading-relaxed">
         <section>
@@ -73,7 +73,79 @@ import SiteFooter from "../components/sections/SiteFooter.astro";
 
         <section>
           <h2 class="font-headline text-xl font-bold text-white">
-            4. Changes to This Policy
+            4. Trakt Integration
+          </h2>
+          <p class="mt-3">
+            Vega includes an optional Trakt integration that communicates directly
+            from your device with the Trakt API (<code class="text-white/90">api.trakt.tv</code>).
+            Vega does not operate a backend server that proxies, logs, or stores your
+            Trakt account or watch data.
+          </p>
+          <p class="mt-3">
+            <strong class="text-white">What Vega sends to Trakt:</strong> when you
+            choose to connect your Trakt account, Vega sends:
+          </p>
+          <ul class="mt-2 list-disc space-y-1.5 pl-5">
+            <li>
+              OAuth device authorization, token refresh, and token revocation requests,
+              and reads your Trakt username/slug to display your connected account.
+            </li>
+            <li>
+              Movie and TV show title search queries and external IDs (IMDb or TMDB IDs)
+              to match titles and fetch episode names, progress, and ratings.
+            </li>
+            <li>
+              Playback scrobble events (<code class="text-white/90">start</code>,
+              <code class="text-white/90">pause</code>, and progress percentage) for
+              matched titles when automatic tracking is enabled.
+            </li>
+            <li>
+              Watch history updates (watched/unwatched status and completion timestamps)
+              and personal ratings (1–10) submitted automatically for matched metadata
+              or confirmed by you. Content from NSFW/adult providers is never shared with Trakt.
+            </li>
+          </ul>
+          <p class="mt-3">
+            <strong class="text-white">Local storage:</strong> your Trakt OAuth tokens,
+            saved title matches, and pending offline updates are stored locally in
+            encrypted device storage and are excluded from Vega backups and third-party
+            providers.
+          </p>
+          <p class="mt-3">
+            <strong class="text-white">How to disconnect:</strong> open{" "}
+            <strong class="text-white">Settings → Social &amp; Tracking → Disconnect Trakt</strong>{" "}
+            in Vega to delete local tokens and revoke access via Trakt&apos;s{" "}
+            <code class="text-white/90">/oauth/revoke</code> endpoint, or revoke Vega
+            anytime from{" "}
+            <a
+              class="text-vega-accent underline underline-offset-2 transition hover:text-vega-accent-strong"
+              href="https://trakt.tv/oauth/authorized_applications"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Trakt Connected Apps
+            </a>
+            . Erasing all local data in{" "}
+            <strong class="text-white">Settings → Data Management</strong> also
+            removes all locally stored Trakt data.
+          </p>
+          <p class="mt-3">
+            Trakt&apos;s handling of your data is governed by the{" "}
+            <a
+              class="text-vega-accent underline underline-offset-2 transition hover:text-vega-accent-strong"
+              href="https://trakt.tv/privacy"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Trakt Privacy Policy
+            </a>
+            . Vega uses Trakt but is not endorsed or certified by Trakt.
+          </p>
+        </section>
+
+        <section>
+          <h2 class="font-headline text-xl font-bold text-white">
+            5. Changes to This Policy
           </h2>
           <p class="mt-3">
             We may update this privacy policy from time to time. Changes will be
@@ -83,7 +155,7 @@ import SiteFooter from "../components/sections/SiteFooter.astro";
         </section>
 
         <section>
-          <h2 class="font-headline text-xl font-bold text-white">5. Contact</h2>
+          <h2 class="font-headline text-xl font-bold text-white">6. Contact</h2>
           <p class="mt-3">
             For privacy-related inquiries, open an issue on our
             {" "}

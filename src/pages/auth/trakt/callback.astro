@@ -1,0 +1,119 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import HeaderNav from "../../../components/sections/HeaderNav.astro";
+import SiteFooter from "../../../components/sections/SiteFooter.astro";
+---
+
+<BaseLayout
+  title="Trakt Authorization | Vega"
+  description="Trakt OAuth callback endpoint for Vega."
+>
+  <HeaderNav server:defer>
+    <nav
+      slot="fallback"
+      class="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-vega-bg/70 backdrop-blur-xl"
+      aria-label="Primary"
+    >
+      <div
+        class="mx-auto flex min-h-16 w-[min(1400px,calc(100%-1rem))] items-center justify-between gap-3 md:min-h-18 md:w-[min(1400px,calc(100%-3rem))] md:gap-4"
+      >
+        <div class="flex items-center gap-2">
+          <div class="vega-skeleton h-8 w-8 rounded-md"></div>
+          <div class="vega-skeleton h-8 w-24 rounded-md"></div>
+        </div>
+      </div>
+    </nav>
+  </HeaderNav>
+
+  <main class="px-4 pt-28 pb-24 md:px-6">
+    <div class="mx-auto w-full max-w-2xl">
+      <h1
+        class="font-headline text-[clamp(2rem,4vw,3rem)] font-black tracking-tight text-white"
+      >
+        Trakt Authorization
+      </h1>
+
+      <div class="mt-8 space-y-6 rounded-2xl border border-white/10 bg-white/5 p-6 text-vega-muted leading-relaxed">
+        <div id="trakt-default">
+          <p>
+            This is Vega&apos;s Trakt OAuth callback endpoint. Vega signs users in using
+            Trakt Device Authentication across mobile, Android TV, and desktop, and
+            communicates directly with the Trakt API from your device.
+          </p>
+        </div>
+
+        <div id="trakt-code-ready" class="hidden space-y-4">
+          <p class="text-white font-semibold">
+            Authorization received from Trakt.
+          </p>
+          <p>
+            Continue in the Vega app to finish connecting your Trakt account.
+          </p>
+          <a
+            id="trakt-open-app"
+            href="vega://trakt/callback"
+            class="inline-flex items-center justify-center rounded-full bg-vega-accent px-5 py-2.5 font-headline text-sm font-bold text-vega-bg transition hover:bg-vega-accent-strong"
+          >
+            Open Vega
+          </a>
+        </div>
+
+        <div id="trakt-error-box" class="hidden space-y-2">
+          <p class="text-red-300 font-semibold">
+            Trakt authorization did not complete.
+          </p>
+          <p id="trakt-error-detail" class="text-sm text-vega-muted"></p>
+        </div>
+
+        <div class="flex flex-wrap gap-4 border-t border-white/10 pt-4 text-sm">
+          <a
+            href="/privacy"
+            class="text-vega-accent underline underline-offset-2 transition hover:text-vega-accent-strong"
+          >
+            Privacy Policy
+          </a>
+          <a
+            href="/"
+            class="text-vega-accent underline underline-offset-2 transition hover:text-vega-accent-strong"
+          >
+            Back to Vega
+          </a>
+        </div>
+
+        <p class="text-xs text-vega-muted/80">
+          Vega uses Trakt but is not endorsed or certified by Trakt.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    const error = params.get("error");
+    const errorDescription = params.get("error_description");
+
+    const defaultEl = document.getElementById("trakt-default");
+    const readyEl = document.getElementById("trakt-code-ready");
+    const openAppEl = document.getElementById("trakt-open-app");
+    const errorBoxEl = document.getElementById("trakt-error-box");
+    const errorDetailEl = document.getElementById("trakt-error-detail");
+
+    if (code && readyEl && openAppEl) {
+      const next = new URLSearchParams({ code });
+      if (state) next.set("state", state);
+      openAppEl.setAttribute("href", `vega://trakt/callback?${next.toString()}`);
+      defaultEl?.classList.add("hidden");
+      readyEl.classList.remove("hidden");
+    } else if (error && errorBoxEl && errorDetailEl) {
+      errorDetailEl.textContent = errorDescription || error;
+      defaultEl?.classList.add("hidden");
+      errorBoxEl.classList.remove("hidden");
+    }
+  })();
+</script>
