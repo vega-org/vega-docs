@@ -171,18 +171,18 @@ const desktopPlatformAssets =
     ? getDesktopPlatformAssets(latestRelease.assets)
     : [];
 
-interface AndroidDeviceAsset {
-  id: "mobile" | "tv";
+interface MobileDeviceAsset {
+  id: "mobile" | "ios" | "tv";
   name: string;
   subtitle: string;
   asset: RepoReleaseAsset;
 }
 
-const androidDeviceAssets: AndroidDeviceAsset[] = [];
+const mobileDeviceAssets: MobileDeviceAsset[] = [];
 if (!isDesktop && latestRelease) {
   const mobileAsset = latestRelease.mobileAsset ?? latestRelease.universalAsset;
-  if (mobileAsset) {
-    androidDeviceAssets.push({
+  if (mobileAsset && mobileAsset !== latestRelease.iosAsset) {
+    mobileDeviceAssets.push({
       id: "mobile",
       name: "Android Mobile",
       subtitle: "Phones & Tablets",
@@ -190,8 +190,22 @@ if (!isDesktop && latestRelease) {
     });
   }
 
+  if (latestRelease.iosAsset) {
+    const isUnsignedIpa = latestRelease.iosAsset.name
+      .toLowerCase()
+      .includes("unsigned");
+    mobileDeviceAssets.push({
+      id: "ios",
+      name: "iOS (IPA)",
+      subtitle: isUnsignedIpa
+        ? "iPhone • iOS 26+ • Unsigned (sign to sideload)"
+        : "iPhone • iOS 26+ • Sideload IPA",
+      asset: latestRelease.iosAsset,
+    });
+  }
+
   if (latestRelease.tvAsset) {
-    androidDeviceAssets.push({
+    mobileDeviceAssets.push({
       id: "tv",
       name: "Android TV",
       subtitle: "Android TV, Google TV & Fire TV",
@@ -208,17 +222,27 @@ function getPrimaryDownloadUrl(release: RepoRelease): string {
   return getLatestDownloadUrl(release);
 }
 
-const primaryBtnText = isDesktop ? "Choose your platform" : "Download Latest";
+const primaryBtnText = isDesktop
+  ? "Choose your platform"
+  : latestRelease?.iosAsset
+    ? "Download APK"
+    : "Download Latest";
 
 const releaseSubtitle = latestRelease
   ? isDesktop
     ? `Released ${formatDate(latestRelease.publishedAt)} • Choose the build for your device below`
-    : `Released ${formatDate(latestRelease.publishedAt)} • ${formatSize(
-      latestRelease.universalAsset?.sizeBytes ??
-        latestRelease.mobileAsset?.sizeBytes ??
-        latestRelease.assets[0]?.sizeBytes ??
-        0,
-    )} • Universal build`
+    : latestRelease.iosAsset
+      ? `Released ${formatDate(latestRelease.publishedAt)} • Android APK (${formatSize(
+          latestRelease.mobileAsset?.sizeBytes ??
+            latestRelease.universalAsset?.sizeBytes ??
+            0,
+        )}) & iOS IPA (${formatSize(latestRelease.iosAsset.sizeBytes)})`
+      : `Released ${formatDate(latestRelease.publishedAt)} • ${formatSize(
+          latestRelease.mobileAsset?.sizeBytes ??
+            latestRelease.universalAsset?.sizeBytes ??
+            latestRelease.assets[0]?.sizeBytes ??
+            0,
+        )} • Universal build`
   : "Live release data unavailable right now. Open GitHub releases for the latest artifacts.";
 
 // --- Filtered asset list for the variants section (desktop) ---
@@ -353,13 +377,15 @@ const filteredAssets =
     }
 
     {
-      !isDesktop && latestRelease?.tvAsset && androidDeviceAssets.length > 0 ? (
+      !isDesktop &&
+      (latestRelease?.tvAsset || latestRelease?.iosAsset) &&
+      mobileDeviceAssets.length > 0 ? (
         <div class="mt-6">
           <h4 class="font-headline text-sm font-bold uppercase tracking-[0.08em] text-white/70">
             Download for your device
           </h4>
           <div class="mt-3 flex flex-col gap-3">
-            {androidDeviceAssets.map((item) => (
+            {mobileDeviceAssets.map((item) => (
               <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-white/10 bg-vega-surface p-4 sm:flex sm:gap-4 sm:px-5">
                 <div class="flex shrink-0 items-center justify-center rounded-lg bg-white/5 p-2.5">
                   {item.id === "mobile" ? (
@@ -369,6 +395,14 @@ const filteredAssets =
                       fill="currentColor"
                     >
                       <path d="M17.523 15.3414c-.5512 0-.9993-.4486-.9993-.9997s.448-1.0002.9993-1.0002c.5516 0 .9997.449.9997 1.0002s-.448 1.0002-.9997 1.0002m-11.046 0c-.5516 0-.9997-.4486-.9997-.9997s.448-1.0002.9997-1.0002c.5513 0 .9993.449.9993 1.0002s-.448 1.0002-.9993 1.0002m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5671.1521l-2.0223 3.503C15.5902 8.242 13.8533 7.85 12 7.85s-3.5902.392-5.1373 1.1002L4.8404 5.447a.416.416 0 00-.5671-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.102-2.6889-7.5743-6.1185-9.4396" />
+                    </svg>
+                  ) : item.id === "ios" ? (
+                    <svg
+                      class="h-6 w-6 text-white"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
                     </svg>
                   ) : (
                     <svg
@@ -385,12 +419,12 @@ const filteredAssets =
                     </svg>
                   )}
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="min-w-0">
                   <span class="font-headline text-lg font-bold text-white">
                     {item.name}
                   </span>
-                  <span class="hidden text-xs text-vega-muted sm:inline">
-                    • {item.subtitle}
+                  <span class="block text-xs text-vega-muted sm:ml-2 sm:inline">
+                    <span class="hidden sm:inline">• </span>{item.subtitle}
                   </span>
                 </div>
                 <span class="text-sm text-vega-muted sm:ml-auto">

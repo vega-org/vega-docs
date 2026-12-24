@@ -12,7 +12,7 @@ const lower = filename.toLowerCase();
 let os = "package";
 if (lower.endsWith(".exe") || lower.endsWith(".msi")) {
   os = "windows";
-} else if (lower.endsWith(".dmg")) {
+} else if (lower.endsWith(".dmg") || lower.endsWith(".ipa")) {
   os = "apple";
 } else if (
   lower.endsWith(".appimage") ||

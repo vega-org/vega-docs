@@ -113,6 +113,7 @@ export interface RepoRelease {
   universalAsset: RepoReleaseAsset | null;
   mobileAsset?: RepoReleaseAsset | null;
   tvAsset?: RepoReleaseAsset | null;
+  iosAsset?: RepoReleaseAsset | null;
 }
 
 export interface RepoContributor {
@@ -434,6 +435,12 @@ function pickTvAsset(assets: RepoReleaseAsset[]): RepoReleaseAsset | null {
   );
 }
 
+function pickIosAsset(assets: RepoReleaseAsset[]): RepoReleaseAsset | null {
+  return (
+    assets.find((a) => a.name.toLowerCase().endsWith(".ipa")) ?? null
+  );
+}
+
 function pickUniversalAsset(
   assets: RepoReleaseAsset[],
 ): RepoReleaseAsset | null {
@@ -448,6 +455,14 @@ function pickUniversalAsset(
   const explicitUniversal = assets.find((asset) => isUniversalAsset(asset));
   if (explicitUniversal) {
     return explicitUniversal;
+  }
+
+  const apkAsset = assets.find((asset) => {
+    const lower = asset.name.toLowerCase();
+    return lower.endsWith(".apk") && !lower.includes("tv");
+  });
+  if (apkAsset) {
+    return apkAsset;
   }
 
   return assets[0] ?? null;
@@ -475,6 +490,7 @@ function mapRelease(release: GitHubReleaseResponse): RepoRelease | null {
     universalAsset: pickUniversalAsset(assets),
     mobileAsset: pickMobileAsset(assets),
     tvAsset: pickTvAsset(assets),
+    iosAsset: pickIosAsset(assets),
   };
 }
 
