@@ -1,0 +1,103 @@
+---
+import DashboardShell from "../../components/account/DashboardShell.astro";
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+import { Download } from "@lucide/astro";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  return Astro.redirect("/login?next=/dashboard/privacy", 302);
+}
+
+const categories = [
+  "settings",
+  "history",
+  "progress",
+  "library",
+  "imports",
+  "sources",
+  "providers",
+  "feed",
+  "follows",
+];
+---
+
+<DashboardShell title="Privacy" active="privacy" session={session}>
+  <div id="privacy-root" data-profile-id={session.primaryProfile.id} class="space-y-6">
+    <p class="dash-description">Export your synced data, clear a cloud category, or delete your account.</p>
+
+    <div id="privacy-notice" class="hidden"></div>
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <section class="acct-surface overflow-hidden">
+        <div class="acct-section-head">
+          <h2 class="acct-section-title">Clear a cloud category</h2>
+        </div>
+        <div class="space-y-3 p-5">
+          <select id="clear-category-select" aria-label="Category to clear" class="acct-select capitalize">
+            {categories.map((cat) => <option value={cat}>{cat}</option>)}
+          </select>
+          <p id="clear-category-preview" class="text-xs text-[#9e9996]">Loading count…</p>
+          <button id="clear-category-btn" type="button" class="acct-btn acct-btn-danger acct-btn-sm">
+            Clear selected category
+          </button>
+        </div>
+      </section>
+
+      <section class="acct-surface overflow-hidden">
+        <div class="acct-section-head">
+          <h2 class="acct-section-title">Export account data</h2>
+        </div>
+        <div class="space-y-3 p-5">
+          <p class="text-xs leading-relaxed text-[#9e9996]">
+            Download a JSON archive of your account, profile settings, media identities, and active synced records.
+          </p>
+          <button id="export-data-btn" type="button" class="acct-btn acct-btn-secondary acct-btn-sm">
+            <Download class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Download JSON export</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <section class="overflow-hidden rounded-xl border border-red-400/25 bg-red-500/[0.04]">
+      <div class="acct-section-head border-red-400/20">
+        <div>
+          <h2 class="text-sm font-bold text-red-200">Delete account</h2>
+          <p class="mt-0.5 text-xs text-[#9e9996]">
+            Permanently deletes your Vega account and all synced records. Enter{" "}
+            <code class="text-white">{session.account.username}</code> to confirm.
+          </p>
+        </div>
+      </div>
+      <form id="delete-account-form" class="flex flex-wrap gap-3 p-5">
+        <input
+          name="confirmUsername"
+          type="text"
+          required
+          placeholder={session.account.username}
+          aria-label="Confirm username"
+          class="acct-input max-w-[200px]"
+        />
+        <input
+          name="password"
+          type="password"
+          placeholder="Password (if set)"
+          aria-label="Password"
+          class="acct-input max-w-[220px]"
+        />
+        <button type="submit" class="acct-btn acct-btn-danger-solid">
+          Delete account permanently
+        </button>
+      </form>
+    </section>
+  </div>
+</DashboardShell>
+
+<script>
+  import { initPrivacyView } from "../../lib/account/views/privacyView";
+  initPrivacyView();
+</script>

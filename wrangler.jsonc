@@ -11,8 +11,16 @@
   ],
   "vars": {
     "CAST_PUBLIC_URL": "https://cast.vega-app.in/",
-    "CAST_SITE_ORIGIN": "https://vega-app.in"
+    "CAST_SITE_ORIGIN": "https://vega-app.in",
+    "ACCOUNT_API_URL": "https://api.vega-app.in",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHBBiiKZIk9uYWBT"
   },
+  "services": [
+    {
+      "binding": "ACCOUNT_API",
+      "service": "vega-account-api"
+    }
+  ],
   "main": "./src/worker.js",
   "assets": {
     "directory": "./dist",

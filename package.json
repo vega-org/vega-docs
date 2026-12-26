@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "check": "astro check",
     "build": "npm run build:cast && astro build && node scripts/add-routes.mjs",
+    "test:account": "node --test tests/account-site.test.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "generate-types": "wrangler types",
@@ -23,6 +25,8 @@
     "@astrojs/check": "^0.9.8",
     "@astrojs/cloudflare": "^13.1.7",
     "@astrojs/sitemap": "^3.7.3",
+    "@dicebear/core": "^11.2.1",
+    "@dicebear/styles": "^11.2.1",
     "@lucide/astro": "^1.7.0",
     "@tailwindcss/vite": "^4.2.2",
     "astro": "^6.1.3",

@@ -1,0 +1,158 @@
+---
+import "../styles/account.css";
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import logo from "../assets/logo.png";
+import { renderAvatarMarkup } from "../lib/account/iconPresets";
+import { getServerSession, setPrivatePageHeaders } from "../lib/account/serverApi";
+import { ArrowLeft, Check, QrCode, ShieldCheck, Smartphone, X } from "@lucide/astro";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  const next = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/login?next=${next}`, 302);
+}
+
+const initialCode = (Astro.url.searchParams.get("code") || "").toUpperCase();
+const avatarHtml = renderAvatarMarkup(
+  session.primaryProfile.icon,
+  session.primaryProfile.displayName,
+  "h-10 w-10",
+);
+---
+
+<BaseLayout
+  title="Activate Device | Vega"
+  description="Approve a desktop or TV device sign-in request."
+  noIndex={true}
+  disableAnalytics={true}
+>
+  <div class="acct-root min-h-screen lg:grid lg:grid-cols-[minmax(360px,42%)_1fr]">
+    <aside class="hidden flex-col justify-between border-r border-white/[0.085] bg-[#111010] p-10 lg:flex xl:p-14">
+      <div>
+        <a href="/dashboard" class="inline-flex items-center gap-2.5 text-white transition hover:opacity-85">
+          <Image class="h-8 w-auto object-contain" src={logo} width={88} quality={85} alt="Vega logo" />
+          <span class="font-headline text-2xl font-black tracking-tight">Vega</span>
+        </a>
+      </div>
+
+      <div class="my-auto max-w-md space-y-6 py-12">
+        <div>
+          <h2 class="font-headline text-3xl leading-[1.12] font-extrabold tracking-[-0.02em] text-white">
+            Link another screen in seconds.
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-[#9e9996]">
+            Approve the 8-character code displayed on Vega TV, Desktop, or Mobile without typing your password on that device.
+          </p>
+        </div>
+
+        <div class="acct-surface flex items-center gap-3 px-4 py-3">
+          <Fragment set:html={avatarHtml} />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-semibold text-white">{session.primaryProfile.displayName}</div>
+            <div class="truncate text-xs text-[#9e9996]">@{session.account.username}</div>
+          </div>
+          <span class="acct-badge acct-badge-ok">Signed in</span>
+        </div>
+
+        <div class="acct-list border-y border-white/[0.085]">
+          <div class="flex items-center gap-3 py-3 text-[13px] text-[#9e9996]">
+            <Smartphone class="h-4 w-4 shrink-0 text-[#ff8f70]" aria-hidden="true" />
+            <span>Revoke any device anytime from Devices &amp; Security</span>
+          </div>
+          <div class="flex items-center gap-3 py-3 text-[13px] text-[#9e9996]">
+            <ShieldCheck class="h-4 w-4 shrink-0 text-[#ff8f70]" aria-hidden="true" />
+            <span>Each device gets its own scoped session token</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-[#787370]">
+        <a href="/dashboard" class="inline-flex items-center gap-1.5 transition hover:text-white">
+          <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Dashboard</span>
+        </a>
+        <a href="/dashboard/devices" class="transition hover:text-white">Manage devices</a>
+      </div>
+    </aside>
+
+    <main class="flex min-h-screen flex-col bg-[#0a0a0a]">
+      <header class="flex h-14 items-center justify-between border-b border-white/[0.085] px-5 lg:hidden">
+        <a href="/dashboard" class="inline-flex items-center gap-2 text-white">
+          <Image class="h-6 w-auto object-contain" src={logo} width={64} quality={85} alt="Vega logo" />
+          <span class="font-headline text-lg font-black tracking-tight">Vega</span>
+        </a>
+        <a href="/dashboard" class="text-xs font-medium text-[#9e9996] transition hover:text-white">
+          Dashboard
+        </a>
+      </header>
+
+      <div class="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
+        <div class="w-full max-w-[392px] space-y-6">
+          <div>
+            <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#141313] text-[#ff8f70]">
+              <QrCode class="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 class="font-headline text-2xl font-extrabold tracking-[-0.02em] text-white">Link a device</h1>
+            <p class="mt-1.5 text-sm text-[#9e9996]">
+              Enter the code shown on your Vega app.
+            </p>
+          </div>
+
+          <div class="acct-surface flex items-center gap-3 px-4 py-3 lg:hidden">
+            <Fragment set:html={avatarHtml} />
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-semibold text-white">{session.primaryProfile.displayName}</div>
+              <div class="truncate text-xs text-[#9e9996]">@{session.account.username}</div>
+            </div>
+          </div>
+
+          <div id="activate-notice" class="hidden"></div>
+
+          <form id="activate-form" class="space-y-4">
+            <div class="space-y-1.5">
+              <label for="activate-code" class="acct-field-label">Device code</label>
+              <input
+                id="activate-code"
+                name="userCode"
+                type="text"
+                required
+                maxlength="16"
+                value={initialCode}
+                placeholder="ABCD-EFGH"
+                autocomplete="off"
+                spellcheck="false"
+                class="acct-input acct-tnum h-14 text-center font-mono text-2xl font-bold uppercase tracking-[0.22em]"
+              />
+            </div>
+
+            <div class="flex gap-2.5">
+              <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg flex-1">
+                <Check class="h-4 w-4" aria-hidden="true" />
+                <span>Approve device</span>
+              </button>
+              <button id="activate-deny" type="button" class="acct-btn acct-btn-danger acct-btn-lg">
+                <X class="h-4 w-4" aria-hidden="true" />
+                <span>Deny</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="flex items-center justify-between border-t border-white/[0.085] pt-4 text-xs text-[#787370] lg:hidden">
+            <a href="/dashboard/devices" class="transition hover:text-white">Manage devices</a>
+            <a href="/dashboard" class="transition hover:text-white">Back to dashboard</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</BaseLayout>
+
+<script>
+  import { initActivateView } from "../lib/account/views/activateView";
+  initActivateView();
+</script>

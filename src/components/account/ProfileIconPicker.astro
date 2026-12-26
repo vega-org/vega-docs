@@ -1,0 +1,130 @@
+---
+import { Shuffle, X } from "@lucide/astro";
+import {
+  ANIMATED_DICEBEAR_STYLE_OPTIONS,
+  DEFAULT_PRESET_ICON_ID,
+  DICEBEAR_SEED_MAX_LENGTH,
+  STATIC_DICEBEAR_STYLE_OPTIONS,
+  parseDiceBearPresetId,
+} from "../../lib/account/iconPresets";
+import type { ProfileData } from "../../lib/account/types";
+
+interface Props {
+  profile: ProfileData;
+  verifiedEmail: string | null;
+}
+
+const { profile, verifiedEmail } = Astro.props;
+const currentType = profile.icon.iconType;
+const currentPreset = profile.icon.presetId || DEFAULT_PRESET_ICON_ID;
+const { style: initialStyle, seed: initialSeed } = parseDiceBearPresetId(currentPreset);
+const currentUrl = profile.icon.url || "";
+---
+
+<section
+  id="icon-picker"
+  data-profile-id={profile.id}
+  data-verified-email={verifiedEmail || ""}
+  data-initial-type={currentType}
+  data-initial-preset={currentPreset}
+  data-initial-style={initialStyle}
+  data-initial-seed={initialSeed}
+  data-initial-url={currentUrl}
+  data-initial-display-name={profile.displayName}
+>
+  <div class="dialog-title">
+    <h2 id="profile-title">Edit profile</h2>
+    <button type="button" id="profile-close" class="dash-icon-btn" aria-label="Close editor"><X size={20} /></button>
+  </div>
+  <div class="dialog-body space-y-5 p-5">
+    <div class="flex items-center gap-4">
+      <div id="icon-preview" class="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-white/[0.14] bg-[#0a0a0a]"></div>
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <label for="profile-display-name" class="acct-field-label">Display name</label>
+        <input
+          id="profile-display-name"
+          type="text"
+          maxlength="100"
+          value={profile.displayName}
+          class="acct-input"
+        />
+      </div>
+    </div>
+
+    <div role="group" aria-label="Avatar source" class="avatar-modes">
+      <button type="button" data-icon-mode="preset">DiceBear</button>
+      <button type="button" data-icon-mode="url">Image URL</button>
+      <button type="button" data-icon-mode="gravatar">Gravatar</button>
+    </div>
+
+    <div data-icon-panel="preset" class="space-y-4">
+      {[
+        { label: "Animated", options: ANIMATED_DICEBEAR_STYLE_OPTIONS },
+        { label: "Classic", options: STATIC_DICEBEAR_STYLE_OPTIONS },
+      ].map(({ label, options }) => (
+        <fieldset>
+          <legend class="acct-field-label mb-2">{label}</legend>
+          <div class="avatar-options">
+            {options.map((style) => (
+              <button type="button" data-dicebear-style={style.id}>
+                <span data-style-preview class="size-10 overflow-hidden rounded-full"></span>
+                {style.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <div class="space-y-1.5">
+        <label for="icon-seed-input" class="acct-field-label">Avatar seed</label>
+        <div class="flex gap-2">
+          <input
+            id="icon-seed-input"
+            type="text"
+            maxlength={DICEBEAR_SEED_MAX_LENGTH}
+            value={initialSeed}
+            placeholder="Type any word or name"
+            class="acct-input min-w-0 flex-1"
+          />
+          <button
+            id="icon-randomize-btn"
+            type="button"
+            title="Shuffle avatar seed"
+            aria-label="Shuffle avatar seed"
+            class="acct-btn acct-btn-secondary shrink-0"
+          >
+            <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Shuffle</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div data-icon-panel="url" class="hidden space-y-2">
+      <label for="icon-url-input" class="acct-field-label">Public HTTPS image URL</label>
+      <input
+        id="icon-url-input"
+        type="url"
+        maxlength="2048"
+        value={currentUrl}
+        placeholder="https://example.org/avatar.png"
+        class="acct-input"
+      />
+      <p class="text-xs text-[#a6a19e]">Loaded directly from the HTTPS URL you provide.</p>
+    </div>
+
+    <div data-icon-panel="gravatar" class="hidden rounded-lg border border-white/[0.085] bg-[#0d0c0c] px-3.5 py-3 text-xs text-[#9e9996]">
+      {verifiedEmail ? (
+        <p>Uses Gravatar for <code class="text-[#f3f1f0]">{verifiedEmail}</code>.</p>
+      ) : (
+        <p class="text-[#fde68a]">Verify your account email address before enabling Gravatar.</p>
+      )}
+    </div>
+
+  </div>
+  <div id="icon-picker-notice" class="hidden" role="alert"></div>
+  <div class="dialog-actions">
+    <button id="icon-reset-btn" type="button" class="acct-btn acct-btn-ghost mr-auto">Reset avatar</button>
+    <button id="icon-cancel-btn" type="button" class="acct-btn acct-btn-ghost">Cancel</button>
+    <button id="icon-save-btn" type="button" class="acct-btn acct-btn-primary">Save profile</button>
+  </div>
+</section>

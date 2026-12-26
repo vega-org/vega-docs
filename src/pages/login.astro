@@ -1,0 +1,461 @@
+---
+import "../styles/account.css";
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import logo from "../assets/logo.png";
+import { renderAvatarMarkup } from "../lib/account/iconPresets";
+import { getRuntimeAccountEnv } from "../lib/account/runtimeEnv";
+import { getServerSession, sanitizeNextPath, setPrivatePageHeaders } from "../lib/account/serverApi";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Eye,
+  EyeOff,
+  History,
+  KeyRound,
+  Layers,
+  Monitor,
+  ShieldCheck,
+  Smartphone,
+  Star,
+  Tv,
+} from "@lucide/astro";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const params = Astro.url.searchParams;
+const nextPath = sanitizeNextPath(params.get("next"));
+const resetToken = params.get("token") || "";
+
+const redirectUri = params.get("redirectUri") || "";
+const codeChallenge = params.get("codeChallenge") || "";
+const codeChallengeMethod = params.get("codeChallengeMethod") || "";
+const state = params.get("state") || "";
+const nonce = params.get("nonce") || "";
+const deviceName = params.get("deviceName") || "Vega Device";
+const platform = params.get("platform") || "android";
+const isPkceRequest = Boolean(redirectUri && codeChallenge && state);
+
+const session = await getServerSession(Astro.request);
+if (session && !isPkceRequest) {
+  return Astro.redirect(nextPath, 302);
+}
+
+const runtimeEnv = await getRuntimeAccountEnv();
+const turnstileSiteKey = !isPkceRequest || !session ? runtimeEnv.TURNSTILE_SITE_KEY || "" : "";
+
+const pkceNext = isPkceRequest ? `/login?${params.toString()}` : nextPath;
+const sessionAvatar = session
+  ? renderAvatarMarkup(session.primaryProfile.icon, session.primaryProfile.displayName, "h-10 w-10")
+  : "";
+const normalizedPlatform = platform.toLowerCase();
+
+const ledgerItems = [
+  { icon: History, label: "Watch history & Continue Watching", meta: "Resume across devices" },
+  { icon: Star, label: "Library & collections", meta: "Saved titles & order" },
+  { icon: Layers, label: "Feed, followed shows & settings", meta: "Selective per-category sync" },
+  { icon: ShieldCheck, label: "Devices & sessions", meta: "2FA & instant revoke" },
+] as const;
+---
+
+<BaseLayout
+  title={isPkceRequest && session ? "Authorize Device | Vega" : "Sign in | Vega"}
+  description="Sign in to your optional Vega account."
+  noIndex={true}
+  disableAnalytics={true}
+>
+  <div class="acct-root min-h-screen lg:grid lg:grid-cols-[minmax(360px,42%)_1fr]">
+    <aside class="hidden flex-col justify-between border-r border-white/[0.085] bg-[#111010] p-10 lg:flex xl:p-14">
+      <div>
+        <a href="/" class="inline-flex items-center gap-2.5 text-white transition hover:opacity-85">
+          <Image class="h-8 w-auto object-contain" src={logo} width={88} quality={85} alt="Vega logo" />
+          <span class="font-headline text-2xl font-black tracking-tight">Vega</span>
+        </a>
+      </div>
+
+      <div class="my-auto max-w-md py-12">
+        <h2 class="font-headline text-3xl leading-[1.12] font-extrabold tracking-[-0.02em] text-white">
+          Your library and viewing history, in sync on every screen.
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-[#9e9996]">
+          Manage your account, inspect synced categories, link TV or desktop apps, and control sessions from one place.
+        </p>
+
+        <div class="acct-list mt-8 border-y border-white/[0.085]">
+          {ledgerItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div class="flex items-center justify-between gap-4 py-3.5">
+                <div class="flex items-center gap-3">
+                  <Icon class="h-4 w-4 shrink-0 text-[#ff8f70]" stroke-width={1.75} aria-hidden="true" />
+                  <span class="text-[13px] font-medium text-[#f3f1f0]">{item.label}</span>
+                </div>
+                <span class="shrink-0 text-xs text-[#8d8885]">{item.meta}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-[#8d8885]">
+        <span>{Astro.url.host}</span>
+        <div class="flex items-center gap-4">
+          <a href="/privacy" class="transition hover:text-[#f3f1f0]">Privacy</a>
+          <a href="/terms" class="transition hover:text-[#f3f1f0]">Terms</a>
+          <a href="/" class="inline-flex items-center gap-1 transition hover:text-[#f3f1f0]">
+            <span>vega-app.in</span>
+            <ArrowUpRight class="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="flex min-h-screen flex-col bg-[#0a0a0a]">
+      <header class="flex h-14 items-center justify-between border-b border-white/[0.085] px-5 lg:hidden">
+        <a href="/" class="inline-flex items-center gap-2 text-white">
+          <Image class="h-6 w-auto object-contain" src={logo} width={64} quality={85} alt="Vega logo" />
+          <span class="font-headline text-lg font-black tracking-tight">Vega</span>
+        </a>
+        <a href="/" class="text-xs font-medium text-[#9e9996] transition hover:text-white">
+          Back to site
+        </a>
+      </header>
+
+      <div class="flex flex-1 items-center justify-center px-5 py-10 sm:px-8 lg:px-12">
+        <div
+          id="login-root"
+          data-next={isPkceRequest ? `/login${Astro.url.search}` : nextPath}
+          data-pkce={isPkceRequest && session ? "true" : "false"}
+          data-redirect-uri={redirectUri}
+          data-code-challenge={codeChallenge}
+          data-code-challenge-method={codeChallengeMethod}
+          data-state={state}
+          data-nonce={nonce}
+          data-device-name={deviceName}
+          data-platform={platform}
+          data-reset-token={resetToken}
+          data-turnstile-sitekey={turnstileSiteKey}
+          class="w-full max-w-[392px]"
+        >
+          {isPkceRequest && session ? (
+            <div class="space-y-6">
+              <div>
+                <div class="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.1] bg-[#141313] text-[#ff8f70]">
+                  {normalizedPlatform === "tv" ? (
+                    <Tv class="h-5 w-5" aria-hidden="true" />
+                  ) : normalizedPlatform === "desktop" ? (
+                    <Monitor class="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <Smartphone class="h-5 w-5" aria-hidden="true" />
+                  )}
+                </div>
+                <h1 class="font-headline text-2xl font-extrabold tracking-[-0.02em] text-white">
+                  Authorize {deviceName}
+                </h1>
+                <p class="mt-1.5 text-sm leading-relaxed text-[#9e9996]">
+                  Approve sign-in for this <span class="capitalize text-white">{platform}</span> app on{" "}
+                  <span class="font-mono text-xs text-[#f3f1f0]">{Astro.url.host}</span>.
+                </p>
+              </div>
+
+              <div class="acct-surface flex items-center gap-3 px-4 py-3">
+                <Fragment set:html={sessionAvatar} />
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-sm font-semibold text-white">{session.primaryProfile.displayName}</div>
+                  <div class="truncate text-xs text-[#9e9996]">@{session.account.username}</div>
+                </div>
+                <span class="acct-badge acct-badge-ok">Signed in</span>
+              </div>
+
+              <div id="login-notice" class="hidden"></div>
+
+              <div class="flex flex-col gap-2.5">
+                <button id="pkce-approve" type="button" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                  <Check class="h-4 w-4" aria-hidden="true" />
+                  <span>Approve &amp; return to app</span>
+                </button>
+                <button id="pkce-cancel" type="button" class="acct-btn acct-btn-secondary w-full">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div class="space-y-6">
+              <div>
+                <h1 class="font-headline text-2xl font-extrabold tracking-[-0.02em] text-white">
+                  Sign in to Vega
+                </h1>
+                <p class="mt-1.5 text-sm text-[#9e9996]">
+                  Access your account dashboard or create a new cloud sync account.
+                </p>
+              </div>
+
+              <div
+                id="auth-tablist"
+                role="tablist"
+                aria-label="Account access"
+                class="flex gap-6 border-b border-white/[0.085]"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-auth-tab="signin"
+                  aria-selected="true"
+                  class="-mb-px border-b-2 border-[#ff8f70] pb-2.5 text-sm font-semibold text-white transition"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-auth-tab="signup"
+                  aria-selected="false"
+                  class="-mb-px border-b-2 border-transparent pb-2.5 text-sm font-medium text-[#9e9996] transition hover:text-white"
+                >
+                  Create account
+                </button>
+              </div>
+
+              <div id="login-notice" class="hidden"></div>
+
+              <div id="oauth-providers" class="hidden space-y-2.5"></div>
+
+              <section data-auth-panel="signin">
+                <form id="form-signin" class="space-y-4">
+                  <div class="space-y-1.5">
+                    <label for="signin-email" class="acct-field-label">Email</label>
+                    <input
+                      id="signin-email"
+                      name="email"
+                      type="email"
+                      required
+                      autocomplete="email"
+                      class="acct-input acct-input-lg"
+                      placeholder="you@example.com"
+                    />
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <label for="signin-password" class="acct-field-label">Password</label>
+                      <button
+                        type="button"
+                        data-open-reset
+                        class="text-xs font-medium text-[#ff8f70] transition hover:text-[#ff7a55]"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div class="relative">
+                      <input
+                        id="signin-password"
+                        name="password"
+                        type="password"
+                        required
+                        autocomplete="current-password"
+                        placeholder="Enter your password"
+                        class="acct-input acct-input-lg pr-11"
+                      />
+                      <button
+                        type="button"
+                        data-toggle-password="signin-password"
+                        aria-label="Show password"
+                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-[#9e9996] transition hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Eye class="h-4 w-4" data-eye-show aria-hidden="true" />
+                        <EyeOff class="hidden h-4 w-4" data-eye-hide aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {turnstileSiteKey && (
+                    <div id="turnstile-signin" class="min-h-[65px] w-full pt-1"></div>
+                  )}
+
+                  <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                    Sign in
+                  </button>
+                </form>
+              </section>
+
+              <section data-auth-panel="twofa" class="hidden">
+                <form id="form-twofa" class="space-y-4">
+                  <div class="flex items-center gap-2 text-sm font-semibold text-white">
+                    <KeyRound class="h-4 w-4 text-[#ff8f70]" aria-hidden="true" />
+                    <span>Two-factor verification</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="twofa-code" class="acct-field-label">Authenticator or backup code</label>
+                    <input
+                      id="twofa-code"
+                      name="code"
+                      type="text"
+                      required
+                      autocomplete="one-time-code"
+                      class="acct-input acct-input-lg acct-tnum text-center font-mono text-base tracking-[0.22em]"
+                      placeholder="123456"
+                    />
+                  </div>
+                  <label class="flex cursor-pointer items-center gap-2.5 text-sm text-[#9e9996]">
+                    <input
+                      name="useBackup"
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-white/20 bg-[#0d0c0c] accent-[#ff8f70]"
+                    />
+                    Use a one-time backup code
+                  </label>
+                  <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                    Verify &amp; continue
+                  </button>
+                </form>
+              </section>
+
+              <section data-auth-panel="signup" class="hidden">
+                <form id="form-signup" class="space-y-4">
+                  <div class="space-y-1.5">
+                    <label for="signup-name" class="acct-field-label">Display name</label>
+                    <input
+                      id="signup-name"
+                      name="name"
+                      type="text"
+                      required
+                      maxlength="100"
+                      autocomplete="name"
+                      class="acct-input acct-input-lg"
+                      placeholder="Your name"
+                    />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="signup-email" class="acct-field-label">Email</label>
+                    <input
+                      id="signup-email"
+                      name="email"
+                      type="email"
+                      required
+                      autocomplete="email"
+                      class="acct-input acct-input-lg"
+                      placeholder="you@example.com"
+                    />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="signup-password" class="acct-field-label">Password</label>
+                    <div class="relative">
+                      <input
+                        id="signup-password"
+                        name="password"
+                        type="password"
+                        required
+                        minlength="8"
+                        autocomplete="new-password"
+                        placeholder="At least 8 characters"
+                        class="acct-input acct-input-lg pr-11"
+                      />
+                      <button
+                        type="button"
+                        data-toggle-password="signup-password"
+                        aria-label="Show password"
+                        class="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-[#9e9996] transition hover:bg-white/[0.06] hover:text-white"
+                      >
+                        <Eye class="h-4 w-4" data-eye-show aria-hidden="true" />
+                        <EyeOff class="hidden h-4 w-4" data-eye-hide aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  {turnstileSiteKey && (
+                    <div id="turnstile-signup" class="min-h-[65px] w-full pt-1"></div>
+                  )}
+                  <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                    Create account
+                  </button>
+                </form>
+              </section>
+
+              <section data-auth-panel="reset" class="hidden space-y-4">
+                <button
+                  type="button"
+                  data-back-signin
+                  class="inline-flex items-center gap-1.5 text-xs font-medium text-[#9e9996] transition hover:text-white"
+                >
+                  <ArrowLeft class="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Back to sign in</span>
+                </button>
+                {resetToken ? (
+                  <form id="form-reset-confirm" class="space-y-4">
+                    <div class="space-y-1.5">
+                      <label for="reset-password" class="acct-field-label">New password</label>
+                      <div class="relative">
+                        <input
+                          id="reset-password"
+                          name="newPassword"
+                          type="password"
+                          required
+                          minlength="8"
+                          autocomplete="new-password"
+                          placeholder="At least 8 characters"
+                          class="acct-input acct-input-lg pr-11"
+                        />
+                        <button
+                          type="button"
+                          data-toggle-password="reset-password"
+                          aria-label="Show password"
+                          class="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-[#9e9996] transition hover:bg-white/[0.06] hover:text-white"
+                        >
+                          <Eye class="h-4 w-4" data-eye-show aria-hidden="true" />
+                          <EyeOff class="hidden h-4 w-4" data-eye-hide aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                      Set new password
+                    </button>
+                  </form>
+                ) : (
+                  <form id="form-reset-request" class="space-y-4">
+                    <div class="space-y-1.5">
+                      <label for="reset-email" class="acct-field-label">Account email</label>
+                      <input
+                        id="reset-email"
+                        name="email"
+                        type="email"
+                        required
+                        autocomplete="email"
+                        class="acct-input acct-input-lg"
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <button type="submit" class="acct-btn acct-btn-primary acct-btn-lg w-full">
+                      Send reset link
+                    </button>
+                  </form>
+                )}
+              </section>
+
+              <div class="flex items-center justify-between border-t border-white/[0.085] pt-4 text-xs text-[#8d8885] lg:hidden">
+                <a href="/privacy" class="transition hover:text-white">Privacy</a>
+                <a href="/terms" class="transition hover:text-white">Terms</a>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+    {!session && isPkceRequest && <span class="sr-only" data-pkce-next={pkceNext}></span>}
+  </div>
+</BaseLayout>
+
+{turnstileSiteKey && (
+  <script
+    is:inline
+    src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+    async
+    defer
+  ></script>
+)}
+
+<script>
+  import { initLoginView } from "../lib/account/views/loginView";
+  initLoginView();
+</script>

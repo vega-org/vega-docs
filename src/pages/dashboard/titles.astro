@@ -1,0 +1,14 @@
+---
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  return Astro.redirect("/login?next=/dashboard", 302);
+}
+
+return Astro.redirect("/dashboard", 302);
+---

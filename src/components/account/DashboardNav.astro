@@ -1,0 +1,74 @@
+---
+import { Image } from "astro:assets";
+import { ArrowUpRight, Database, Layers, LayoutDashboard, Lock, LogOut, ShieldCheck, X } from "@lucide/astro";
+import logo from "../../assets/logo.png";
+import { renderAvatarMarkup } from "../../lib/account/iconPresets";
+import type { MeResponse } from "../../lib/account/types";
+
+interface Props {
+  active: string;
+  session: MeResponse;
+  mobile?: boolean;
+}
+
+const { active, session, mobile } = Astro.props;
+const groups = [
+  {
+    label: "Dashboard",
+    items: [
+      { id: "overview", label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+      { id: "data", label: "My data", href: "/dashboard/data", icon: Database },
+      { id: "sources", label: "Sources & lists", href: "/dashboard/sources", icon: Layers },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { id: "devices", label: "Devices & security", href: "/dashboard/devices", icon: ShieldCheck },
+      { id: "privacy", label: "Privacy", href: "/dashboard/privacy", icon: Lock },
+    ],
+  },
+];
+
+const profile = session.primaryProfile;
+---
+<div class="dash-nav">
+  <div class="dash-brand">
+    <a href="/dashboard">
+      <Image src={logo} width={72} quality={85} alt="" />
+      <strong>Vega</strong> Account
+    </a>
+    {mobile && (
+      <form method="dialog">
+        <button class="dash-icon-btn" aria-label="Close navigation"><X size={20} /></button>
+      </form>
+    )}
+  </div>
+  <nav aria-label="Dashboard sections">
+    {groups.map(({ label, items }) => (
+      <div>
+        <p>{label}</p>
+        {items.map(({ id, label, href, icon: Icon }) => (
+          <a href={href} aria-current={active === id ? "page" : undefined}>
+            <Icon size={19} aria-hidden="true" /> {label}
+          </a>
+        ))}
+      </div>
+    ))}
+  </nav>
+  <a href="/" class="dash-site-link">vega-app.in <ArrowUpRight size={16} aria-hidden="true" /></a>
+  <div class="dash-user">
+    <a href="/dashboard">
+      <span data-header-avatar class="inline-flex size-9 shrink-0">
+        <Fragment set:html={renderAvatarMarkup(profile.icon, profile.displayName, "size-full")} />
+      </span>
+      <span class="min-w-0">
+        <strong data-display-name class="block truncate">{profile.displayName}</strong>
+        <span data-username class="block truncate">@{session.account.username}</span>
+      </span>
+    </a>
+    <button type="button" data-vega-signout class="dash-icon-btn" aria-label="Sign out" title="Sign out">
+      <LogOut size={18} aria-hidden="true" />
+    </button>
+  </div>
+</div>

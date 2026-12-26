@@ -1,5 +1,5 @@
 ---
-import { ExternalLink, FolderSync, Monitor, Smartphone } from "@lucide/astro";
+import { Cloud, ExternalLink, FolderSync, Monitor, Smartphone } from "@lucide/astro";
 
 const syncthingUrl = "https://syncthing.net/";
 ---
@@ -22,11 +22,52 @@ const syncthingUrl = "https://syncthing.net/";
   </h2>
 
   <p class="mt-3 max-w-[72ch] text-base leading-relaxed text-vega-muted">
-    Sync watch progress, downloads, and WatchList changes between Vega on
-    Android and Desktop.
-    <br />
-    Set a download folder in both Vega apps, then use Syncthing to keep those folders
-    synchronized.
+    Use Syncthing to share downloads between Android and Desktop. On mobile
+    builds with Vega Account support, you can also use cloud sync for your
+    personal data. Download files stay out of the cloud.
+  </p>
+
+  <article class="mt-6 rounded-xl border border-vega-accent/30 bg-vega-surface-hi p-5">
+    <div class="inline-flex items-center gap-2 text-white">
+      <Cloud class="h-4 w-4 text-vega-accent" aria-hidden="true" />
+      <h3 class="font-headline text-lg font-bold">
+        Vega Account cloud sync
+      </h3>
+    </div>
+    <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-vega-muted marker:text-vega-accent">
+      <li>
+        Open <strong class="text-white">Account &amp; Sync</strong> in mobile settings to sign in.
+        If your device shows a code, enter it on the
+        <a href="/activate" class="text-vega-accent underline underline-offset-2">activation page</a>.
+      </li>
+      <li>
+        Toggle individual categories (settings, history, Continue Watching, library, lists, feed, followed shows, personal ratings, and cloud inventory).
+      </li>
+      <li>
+        View dated viewing history, calendar activity, and watch statistics at <a href="/dashboard/activity" class="text-vega-accent underline underline-offset-2">/dashboard/activity</a>.
+      </li>
+      <li>
+        Restoring saved provider sources or providers on a new device always requires explicit confirmation.
+      </li>
+      <li>
+        The account backend is built on Cloudflare Workers, D1, and Durable Objects and can be self-hosted on your own Cloudflare account.
+      </li>
+    </ul>
+  </article>
+
+  <h3 class="mt-8 font-headline text-xl font-bold text-white">
+    Folder sync with Syncthing
+  </h3>
+  <p class="mt-2 max-w-[72ch] text-sm leading-relaxed text-vega-muted">
+    While you’re signed in on mobile, Vega uses the shared folder only for
+    completed downloads, subtitles and their removals. Your account library,
+    history and playback progress stay out of the folder even if you pause
+    cloud sync or turn off a category.
+  </p>
+  <p class="mt-2 max-w-[72ch] text-sm leading-relaxed text-vega-muted">
+    Signing out returns you to your guest library. With folder sync enabled,
+    Vega resumes sharing guest library changes, history and playback progress.
+    Existing guest data stays in the shared folder while you’re signed in.
   </p>
 
   <div class="mt-6 space-y-4">
@@ -48,6 +89,9 @@ const syncthingUrl = "https://syncthing.net/";
           >.
         </li>
         <li>Select a folder and allow access when Android asks.</li>
+        <li>In <strong class="text-white">Settings → Data management</strong>, turn on
+          <strong class="text-white">Folder sync</strong>. Each account uses the guest setting
+          until you change it for that account.</li>
       </ol>
     </article>
 
@@ -84,7 +128,7 @@ const syncthingUrl = "https://syncthing.net/";
       >
         <li>Install Syncthing on Android and Desktop.</li>
         <li>Connect both devices in Syncthing.</li>
-        <li>Add the Android Vega download folder to Syncthing.</li>
+        <li>Add the Android Vega download folder to Syncthing, including its hidden <code>.vega-sync</code> directory.</li>
         <li>
           Share it with Desktop and select the Desktop Vega download folder as
           its local folder.
@@ -105,8 +149,9 @@ const syncthingUrl = "https://syncthing.net/";
 
   <div class="mt-6 rounded-lg border border-white/10 bg-black/20 p-4">
     <p class="text-sm leading-relaxed text-vega-muted">
-      Keep Syncthing running until both folders are up to date, then open Vega
-      to see synchronized downloads, WatchList changes, and playback progress.
+      Open Vega on both devices to see completed downloads. Everyone with access
+      to the shared folder can see its files, including downloads from other
+      profiles on the same device.
     </p>
   </div>
 </section>

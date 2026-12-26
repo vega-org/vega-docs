@@ -1,6 +1,7 @@
 import {handle} from '@astrojs/cloudflare/handler';
 import {castRequest} from '../cloudflare/handler.mjs';
 import {blocksProviderIntent,isOfficialDomain} from './lib/domainPolicy';
+import {applyPrivateResponseHeaders,isPrivateAccountPath,proxyAccountApi} from './lib/account/proxy';
 export {CastSession,CastDirectory} from '../cloudflare/cast.mjs';
 
 export default {
@@ -18,6 +19,12 @@ export default {
     }
     // Keep the receiver document inside its encrypted-delivery worker scope.
     if(url.pathname==='/cast'){url.pathname='/cast/';return Response.redirect(url.toString(),308);}
+    if(castHost&&isPrivateAccountPath(url.pathname)){
+      const headers=new Headers({'Content-Type':'text/plain; charset=utf-8'});
+      applyPrivateResponseHeaders(headers);
+      return new Response('Not found',{status:404,headers});
+    }
+    if(url.pathname==='/api/v1'||url.pathname.startsWith('/api/v1/'))return proxyAccountApi(request,env);
     if(blocksProviderIntent(url))return new Response('Not found',{status:404,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
     if(url.pathname==='/vega-cast/v1')return castRequest(request,env);
     // Serve crawl files from the request origin so cached copies never keep a
@@ -39,6 +46,11 @@ export default {
       if(castHost&&url.pathname==='/cast/phone-worker.js')headers.set('Service-Worker-Allowed','/');
       headers.set('Cross-Origin-Opener-Policy','same-origin');
       headers.set('Cross-Origin-Embedder-Policy','credentialless');
+      return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+    }
+    if(isPrivateAccountPath(url.pathname)){
+      const headers=new Headers(response.headers);
+      applyPrivateResponseHeaders(headers);
       return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
     }
     // Apply to both the prerendered homepage and deferred Docs HTML. Filtering

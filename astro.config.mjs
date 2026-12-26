@@ -13,7 +13,27 @@ const env = loadEnv(isDev ? "development" : "production", process.cwd(), "");
 export default defineConfig({
   site: env.PUBLIC_SITE_URL?.trim() || "https://vega-app.in",
 
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => {
+        try {
+          const { pathname } = new URL(page);
+          return !(
+            pathname === "/login" ||
+            pathname.startsWith("/login/") ||
+            pathname === "/activate" ||
+            pathname.startsWith("/activate/") ||
+            pathname === "/dashboard" ||
+            pathname.startsWith("/dashboard/") ||
+            pathname === "/api" ||
+            pathname.startsWith("/api/")
+          );
+        } catch {
+          return true;
+        }
+      },
+    }),
+  ],
 
   vite: {
     plugins: [tailwindcss()],

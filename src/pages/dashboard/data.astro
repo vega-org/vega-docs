@@ -1,0 +1,147 @@
+---
+import DashboardShell from "../../components/account/DashboardShell.astro";
+import { dataCategories } from "../../lib/account/dashboardCategories";
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  return Astro.redirect("/login?next=/dashboard/data", 302);
+}
+---
+
+<DashboardShell title="My data" active="data" session={session}>
+  <div id="data-root" data-profile-id={session.primaryProfile.id} class="space-y-6">
+    <p class="dash-description">Manage your library, watch history and other synced data.</p>
+
+    <div id="data-notice" class="hidden"></div>
+
+    <div class="acct-surface space-y-4 p-4">
+      <div id="data-category-tabs" role="group" aria-label="Data category">
+        {Object.entries(dataCategories).map(([id, label]) => (
+          <button type="button" data-cat={id} class="acct-tnum">
+            {label} <span></span>
+          </button>
+        ))}
+      </div>
+      <div class="flex flex-col gap-3 border-t border-white/[0.085] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <p id="data-category-hint" class="text-xs text-[#9e9996]"></p>
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <input
+            id="data-search"
+            type="search"
+            placeholder="Search this category…"
+            aria-label="Search this category"
+            class="acct-input w-full sm:w-60"
+          />
+          <button
+            id="data-prune-open"
+            type="button"
+            aria-haspopup="dialog"
+            class="acct-btn acct-btn-secondary acct-btn-sm shrink-0"
+          >
+            Bulk clean up
+          </button>
+        </div>
+      </div>
+
+      <div
+        id="data-bulk-bar"
+        hidden
+        class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.1] bg-[#16161b] px-3.5 py-2.5 text-xs"
+      >
+        <div class="flex items-center gap-3">
+          <strong id="data-bulk-count" class="acct-tnum text-white">0 selected</strong>
+          <button id="data-select-page" type="button" class="overview-link m-0">Select page</button>
+          <button id="data-clear-selection" type="button" class="text-[#9e9996] hover:text-white">Clear</button>
+        </div>
+        <button id="data-delete-selected" type="button" class="acct-btn acct-btn-danger acct-btn-sm">
+          Delete selected
+        </button>
+      </div>
+    </div>
+
+    <section class="acct-surface overflow-hidden">
+      <div id="data-records-list" class="acct-list">
+        <div class="flex items-center justify-between gap-4 px-5 py-4">
+          <div class="space-y-1.5">
+            <div class="vega-skeleton h-4 w-52 rounded"></div>
+            <div class="vega-skeleton h-3 w-40 rounded"></div>
+          </div>
+          <div class="vega-skeleton h-8 w-36 rounded"></div>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="prune-dialog" class="dash-dialog" aria-labelledby="prune-title">
+      <form id="prune-form">
+        <div class="dialog-title">
+          <h2 id="prune-title">Bulk clean up</h2>
+          <button type="button" id="prune-close" class="dash-icon-btn" aria-label="Close">✕</button>
+        </div>
+        <div class="dialog-body space-y-4 p-5">
+          <p id="prune-category-note" class="text-sm text-[var(--acct-muted)]"></p>
+
+          <div class="avatar-modes" role="group" aria-label="Cleanup mode">
+            <button type="button" data-prune-mode="delete_oldest" aria-pressed="true">Delete oldest</button>
+            <button type="button" data-prune-mode="keep_recent" aria-pressed="false">Keep recent</button>
+            <button type="button" data-prune-mode="older_than" aria-pressed="false">Older than</button>
+          </div>
+
+          <div id="prune-count-panel" class="space-y-2.5">
+            <label id="prune-count-label" class="acct-field-label" for="prune-count-input">
+              Number of oldest entries to delete
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-prune-preset="100" class="acct-btn acct-btn-secondary acct-btn-sm">100</button>
+              <button type="button" data-prune-preset="250" class="acct-btn acct-btn-secondary acct-btn-sm">250</button>
+              <button type="button" data-prune-preset="500" class="acct-btn acct-btn-secondary acct-btn-sm">500</button>
+              <button type="button" data-prune-preset="1000" class="acct-btn acct-btn-secondary acct-btn-sm">1,000</button>
+            </div>
+            <input
+              id="prune-count-input"
+              type="number"
+              min="1"
+              max="10000"
+              value="500"
+              class="acct-input acct-tnum"
+            />
+          </div>
+
+          <div id="prune-age-panel" hidden class="space-y-2.5">
+            <span class="acct-field-label">Remove entries older than</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-prune-days="30" class="acct-btn acct-btn-secondary acct-btn-sm">30 days</button>
+              <button type="button" data-prune-days="90" class="acct-btn acct-btn-secondary acct-btn-sm">90 days</button>
+              <button type="button" data-prune-days="180" aria-pressed="true" class="acct-btn acct-btn-secondary acct-btn-sm">6 months</button>
+              <button type="button" data-prune-days="365" class="acct-btn acct-btn-secondary acct-btn-sm">1 year</button>
+            </div>
+          </div>
+
+          <div
+            id="prune-preview"
+            aria-live="polite"
+            class="rounded-lg border border-white/[0.1] bg-[#16161b] px-3.5 py-3 text-sm text-[var(--acct-muted)]"
+          >
+            Calculating…
+          </div>
+          <div id="prune-notice" class="hidden" role="alert"></div>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="prune-cancel" class="acct-btn acct-btn-ghost">Cancel</button>
+          <button type="submit" id="prune-confirm" class="acct-btn acct-btn-danger" disabled>
+            Delete entries
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</DashboardShell>
+
+<script>
+  import { initDataView } from "../../lib/account/views/dataView";
+  initDataView();
+</script>

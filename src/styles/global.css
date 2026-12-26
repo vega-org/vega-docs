@@ -14,6 +14,10 @@
 }
 
 @layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+
   html,
   body {
     min-height: 100%;

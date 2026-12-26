@@ -1,0 +1,53 @@
+---
+import DashboardShell from "../../components/account/DashboardShell.astro";
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  return Astro.redirect("/login?next=/dashboard/sources", 302);
+}
+---
+
+<DashboardShell title="Sources & lists" active="sources" session={session}>
+  <div id="sources-root" data-profile-id={session.primaryProfile.id} class="space-y-6">
+    <p class="dash-description">Manage the sources, providers and lists saved to your account.</p>
+
+    <div id="sources-notice" class="hidden"></div>
+
+    <section id="sources" class="acct-surface overflow-hidden">
+      <div class="acct-section-head">
+        <h2 class="acct-section-title">Saved provider sources</h2>
+      </div>
+      <div id="sources-list" class="acct-list">
+        <div class="px-5 py-4"><div class="vega-skeleton h-4 w-44 rounded"></div></div>
+      </div>
+    </section>
+
+    <section id="providers" class="acct-surface overflow-hidden">
+      <div class="acct-section-head">
+        <h2 class="acct-section-title">Installed provider inventory</h2>
+      </div>
+      <div id="providers-list" class="acct-list">
+        <div class="px-5 py-4"><div class="vega-skeleton h-4 w-44 rounded"></div></div>
+      </div>
+    </section>
+
+    <section id="imports" class="acct-surface overflow-hidden">
+      <div class="acct-section-head">
+        <h2 class="acct-section-title">Imported third-party lists</h2>
+      </div>
+      <div id="imports-list" class="acct-list">
+        <div class="px-5 py-4"><div class="vega-skeleton h-4 w-44 rounded"></div></div>
+      </div>
+    </section>
+  </div>
+</DashboardShell>
+
+<script>
+  import { initSourcesView } from "../../lib/account/views/sourcesView";
+  initSourcesView();
+</script>

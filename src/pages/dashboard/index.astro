@@ -1,0 +1,166 @@
+---
+import DashboardShell from "../../components/account/DashboardShell.astro";
+import ProfileIconPicker from "../../components/account/ProfileIconPicker.astro";
+import { categoryHref, dataCategories, inventoryCategories } from "../../lib/account/dashboardCategories";
+import { renderAvatarMarkup } from "../../lib/account/iconPresets";
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+import {
+  AlertTriangle, ArrowRight, AtSign, Bell, ChevronRight, CirclePlay, Cloud, History, KeyRound,
+  Layers, Library, ListPlus, Mail, MonitorSmartphone, PanelsTopLeft,
+  Pencil, Puzzle, RefreshCw, Settings2, ShieldCheck,
+} from "@lucide/astro";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+const session = await getServerSession(Astro.request);
+if (!session) return Astro.redirect("/login?next=/dashboard", 302);
+
+const { account, primaryProfile: profile, quotas, usage, verifiedEmail, twoFactorEnabled } = session;
+const joined = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(account.createdAt);
+const storageFull = quotas.maxBytes > 0 && usage.bytes >= quotas.maxBytes;
+const labels = { ...dataCategories, ...inventoryCategories };
+const categories = [
+  { id: "library", icon: Library, tone: "lilac" },
+  { id: "history", icon: History, tone: "blue" },
+  { id: "progress", icon: CirclePlay, tone: "coral" },
+  { id: "follows", icon: Bell, tone: "gold" },
+  { id: "feed", icon: PanelsTopLeft, tone: "mint" },
+  { id: "providers", icon: Puzzle, tone: "lilac" },
+  { id: "sources", icon: Layers, tone: "blue" },
+  { id: "imports", icon: ListPlus, tone: "mint" },
+  { id: "settings", icon: Settings2, tone: "gold" },
+] as const;
+---
+
+<DashboardShell title="Overview" active="overview" session={session}>
+  <div id="overview-root" data-profile-id={profile.id}>
+    <section class="profile-cover" aria-label="Profile">
+      <span data-header-avatar class="profile-portrait">
+        <Fragment set:html={renderAvatarMarkup(profile.icon, profile.displayName, "size-full")} />
+      </span>
+      <div class="profile-copy">
+        <h2 data-display-name>{profile.displayName}</h2>
+        <div class="profile-meta">
+          <span data-username>@{account.username}</span>
+          <span>Joined {joined}</span>
+        </div>
+        <button id="edit-profile" type="button" aria-haspopup="dialog" class="acct-btn acct-btn-secondary acct-btn-sm">
+          <Pencil size={14} aria-hidden="true" />Edit profile
+        </button>
+      </div>
+    </section>
+
+    <div class="overview-grid">
+      <section class="acct-surface sync-data">
+        <div class="overview-heading">
+          <h2>Synced data</h2>
+          <span id="overview-total-records" class="acct-tnum" aria-live="polite"></span>
+          <a class="overview-link" href="/dashboard/data">Browse <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+        <div id="overview-sync-error" role="alert" hidden>
+          Couldn’t load record counts.
+          <button type="button" class="overview-link">Retry</button>
+        </div>
+        <div id="overview-categories" aria-busy="true">
+          {categories.map(({ id, icon: Icon, tone }) => (
+            <a
+              href={categoryHref(id)}
+              class="category-row"
+            >
+              <span class={`category-icon tone-${tone}`}><Icon size={17} aria-hidden="true" /></span>
+              {labels[id]}
+              <span class="category-count acct-tnum" data-record-count={id}><span class="vega-skeleton block h-4 w-6 rounded"></span></span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <div class="overview-side">
+        <section class="acct-surface overview-panel">
+          <div class="overview-heading">
+            <Cloud aria-hidden="true" size={21} />
+            <h2>Sync &amp; devices</h2>
+          </div>
+          {storageFull && (
+            <div class="storage-full-alert" role="alert">
+              <AlertTriangle size={18} aria-hidden="true" />
+              <div>
+                <strong>Sync storage is full</strong>
+                <p>Clear old synced data to keep syncing across your devices.</p>
+              </div>
+              <a href="/dashboard/data" class="overview-link">Manage</a>
+            </div>
+          )}
+          <div class="overview-detail">
+            <RefreshCw size={17} aria-hidden="true" />
+            <span>Last sync on this device</span>
+            <span id="overview-last-sync" class="acct-tnum">…</span>
+          </div>
+          <a class="overview-detail" href="/dashboard/devices#devices">
+            <MonitorSmartphone size={18} aria-hidden="true" />
+            <span>Linked devices</span>
+            <span class="acct-tnum">{usage.activeDeviceCount} of {quotas.maxDevices}</span>
+            <ChevronRight size={16} aria-hidden="true" />
+          </a>
+        </section>
+
+        <section class="acct-surface overview-panel">
+          <div class="overview-heading">
+            <ShieldCheck size={21} aria-hidden="true" />
+            <h2>Account security</h2>
+            <a href="/dashboard/devices#security" class="overview-link">Manage <ArrowRight size={16} aria-hidden="true" /></a>
+          </div>
+          <button type="button" class="overview-detail" id="edit-username" aria-haspopup="dialog">
+            <AtSign size={17} aria-hidden="true" />
+            <span>Username</span>
+            <span data-username>@{account.username}</span>
+            <Pencil size={14} aria-hidden="true" />
+          </button>
+          <div class="overview-detail">
+            <KeyRound size={17} aria-hidden="true" />
+            <span>Sign-in method</span>
+            <span class="capitalize">{session.identities.map((i) => i.method).join(", ") || "email"}</span>
+          </div>
+          <div class="overview-detail">
+            <Mail size={17} aria-hidden="true" />
+            <span>Email{verifiedEmail && <small>{verifiedEmail}</small>}</span>
+            <span class={`status-label ${verifiedEmail ? "positive" : "attention"}`}>
+              {verifiedEmail ? "Verified" : "Unverified"}
+            </span>
+          </div>
+          <div class="overview-detail">
+            <ShieldCheck size={17} aria-hidden="true" />
+            <span>Two-factor authentication</span>
+            <span class:list={["status-label", { positive: twoFactorEnabled }]}>{twoFactorEnabled ? "On" : "Off"}</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <dialog id="profile-dialog" class="dash-dialog" aria-labelledby="profile-title">
+      <ProfileIconPicker profile={profile} verifiedEmail={verifiedEmail} />
+    </dialog>
+    <dialog id="username-dialog" class="dash-dialog" aria-labelledby="username-title">
+      <form id="username-form">
+        <h2 id="username-title">Edit username</h2>
+        <div class="space-y-2 p-5">
+          <label class="acct-field-label" for="username-input">Username</label>
+          <input id="username-input" type="text" required maxlength="64" value={account.username} autocomplete="username" class="acct-input" />
+          <p class="text-sm text-[var(--acct-muted)]">You’ll use this name to confirm account changes.</p>
+          <div id="username-notice" class="hidden" role="alert"></div>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="username-cancel" class="acct-btn acct-btn-ghost">Cancel</button>
+          <button type="submit" class="acct-btn acct-btn-primary">Save username</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+</DashboardShell>
+
+<script>
+  import { initOverviewView } from "../../lib/account/views/overviewView";
+  initOverviewView();
+</script>

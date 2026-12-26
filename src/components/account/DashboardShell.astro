@@ -1,0 +1,73 @@
+---
+import "../../styles/account.css";
+import "../../styles/dashboard.css";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import DashboardNav from "./DashboardNav.astro";
+import type { MeResponse } from "../../lib/account/types";
+import { Menu, QrCode } from "@lucide/astro";
+
+interface Props {
+  title: string;
+  active: "overview" | "data" | "sources" | "devices" | "privacy";
+  session: MeResponse;
+}
+
+const { title, active, session } = Astro.props;
+---
+
+<BaseLayout
+  title={`${title} | Vega Account`}
+  description="Private Vega account dashboard."
+  noIndex={true}
+  disableAnalytics={true}
+>
+  <div class="acct-root dashboard">
+    <aside class="dash-sidebar">
+      <DashboardNav active={active} session={session} />
+    </aside>
+    <dialog id="dash-mobile-overlay" class="dash-drawer" aria-label="Navigation">
+      <DashboardNav active={active} session={session} mobile />
+    </dialog>
+    <main class="dash-main">
+      <header class="dash-heading">
+        <button
+          type="button"
+          id="dash-mobile-open"
+          aria-label="Open navigation"
+          aria-haspopup="dialog"
+          aria-controls="dash-mobile-overlay"
+          class="dash-icon-btn"
+        >
+          <Menu size={22} aria-hidden="true" />
+        </button>
+        <h1>{title}</h1>
+        <a href="/activate" class="acct-btn acct-btn-primary">
+          <QrCode size={17} aria-hidden="true" />
+          Link device
+        </a>
+      </header>
+      <slot />
+    </main>
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll("[data-vega-signout]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin" });
+      } finally {
+        window.location.href = "/";
+      }
+    });
+  });
+
+  const drawer = document.querySelector<HTMLDialogElement>("#dash-mobile-overlay");
+  document.getElementById("dash-mobile-open")?.addEventListener("click", () => drawer?.showModal());
+  drawer?.addEventListener("click", (event) => {
+    if (event.target === drawer) drawer.close();
+  });
+  matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
+    if (event.matches) drawer?.close();
+  });
+</script>

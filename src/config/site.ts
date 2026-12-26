@@ -1,5 +1,7 @@
 // Public site origin, set per deployment via PUBLIC_SITE_URL.
 export const SITE_URL = import.meta.env.PUBLIC_SITE_URL?.trim() || "https://vega-app.in";
+export const ACCOUNT_ORIGIN = import.meta.env.PUBLIC_ACCOUNT_ORIGIN?.trim() || SITE_URL;
+export const ACCOUNT_API_URL_DEFAULT = "http://localhost:8787";
 
 export const REPO = Object.freeze({
   owner: "vega-org",

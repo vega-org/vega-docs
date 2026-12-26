@@ -1,0 +1,72 @@
+---
+import DashboardShell from "../../components/account/DashboardShell.astro";
+import { getServerSession, setPrivatePageHeaders } from "../../lib/account/serverApi";
+
+export const prerender = false;
+
+setPrivatePageHeaders(Astro.response.headers);
+
+const session = await getServerSession(Astro.request);
+if (!session) {
+  return Astro.redirect("/login?next=/dashboard/devices", 302);
+}
+---
+
+<DashboardShell title="Devices & security" active="devices" session={session}>
+  <div class="space-y-6">
+    <p class="dash-description">Manage connected devices, active sessions, and two-factor authentication.</p>
+
+    <div id="devices-notice" class="hidden"></div>
+
+    <section id="devices" class="acct-surface overflow-hidden">
+      <div class="acct-section-head">
+        <h2 class="acct-section-title">Connected devices</h2>
+      </div>
+      <div id="devices-list" class="acct-list">
+        <div class="px-5 py-4"><div class="vega-skeleton h-4 w-48 rounded"></div></div>
+      </div>
+    </section>
+
+    <section class="acct-surface overflow-hidden">
+      <div class="acct-section-head">
+        <h2 class="acct-section-title">Active sessions</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="revoke-others-btn" type="button" class="acct-btn acct-btn-secondary acct-btn-sm">
+            Sign out others
+          </button>
+          <button id="revoke-all-btn" type="button" class="acct-btn acct-btn-danger acct-btn-sm">
+            Sign out everywhere
+          </button>
+        </div>
+      </div>
+      <div id="sessions-list" class="acct-list">
+        <div class="px-5 py-4"><div class="vega-skeleton h-4 w-44 rounded"></div></div>
+      </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <section id="security" class="acct-surface overflow-hidden">
+        <div class="acct-section-head">
+          <h2 class="acct-section-title">Two-factor authentication</h2>
+        </div>
+        <div id="twofa-box" class="p-5">
+          <div class="vega-skeleton h-4 w-36 rounded"></div>
+        </div>
+      </section>
+
+      <section class="acct-surface overflow-hidden">
+        <div class="acct-section-head">
+          <h2 class="acct-section-title">Recent login activity</h2>
+        </div>
+        <div id="login-events-list" class="acct-list">
+          <div class="px-5 py-3.5"><div class="vega-skeleton h-4 w-40 rounded"></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</DashboardShell>
+
+<script>
+  import { initDevicesView } from "../../lib/account/views/devicesView";
+  initDevicesView();
+</script>
